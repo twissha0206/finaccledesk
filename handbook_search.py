@@ -67,7 +67,38 @@ def search(question: str) -> List[dict]:
     with rule_id, title, text and source (from the passage's metadata), and score: how close it is,
     from 0 to 1, which is 1 minus the cosine distance Chroma returns.
     """
-    raise NotImplementedError("Module 2: fill in search()")
+    # Get the question vector
+    vector = embed_question(question)
+    
+    # Open the Chroma collection
+    collection = open_collection()
+    
+    # Query for the closest passages
+    result = collection.query(
+        query_embeddings=[vector],
+        n_results=TOP_K
+    )
+    
+    # Extract the results (Chroma wraps everything in lists)
+    ids = result["ids"][0]
+    distances = result["distances"][0]
+    metadatas = result["metadatas"][0]
+    
+    # Build the passages list
+    passages = []
+    for passage_id, distance, metadata in zip(ids, distances, metadatas):
+        # Calculate similarity score: 1 - distance, clamped to [0, 1]
+        score = max(0, min(1, 1 - distance))
+        
+        passages.append({
+            "rule_id": metadata["rule_id"],
+            "title": metadata["title"],
+            "text": metadata["text"],
+            "source": metadata["source"],
+            "score": score
+        })
+    
+    return passages
 
 
 def found_rule_ids(reply: str, passages: List[dict]) -> List[str]:
@@ -76,4 +107,21 @@ def found_rule_ids(reply: str, passages: List[dict]) -> List[str]:
     A rule ID the search didn't find (for example a made-up FIN-099) is never in the list, so the desk
     never shows it as a source.
     """
-    raise NotImplementedError("Module 2: fill in found_rule_ids()")
+    # Build a set of rule IDs that the search found (normalized to uppercase)
+    found_ids = {p["rule_id"].upper() for p in passages}
+    
+    # Track which IDs we've already added (to avoid duplicates)
+    seen = set()
+    result = []
+    
+    # Find all rule IDs mentioned in the reply
+    for match in RULE_ID.finditer(reply):
+        # Normalize to uppercase for case-insensitive matching
+        rule_id = match.group().upper()
+        
+        # Only include if it was found by the search and we haven't seen it yet
+        if rule_id in found_ids and rule_id not in seen:
+            result.append(rule_id)
+            seen.add(rule_id)
+    
+    return result
