@@ -116,3 +116,8 @@ Follow the classroom G.U.I.D.E. workflow in `.kiro/steering/`. Before you write 
 **Student said:** (continuing from previous message)
 **Done:** Implemented three functions: split_into_rules() splits handbook into 12 passages, search() returns TOP_K closest passages with scores 0-1, found_rule_ids() filters out hallucinated rule IDs. All tests pass: pytest 6 passed/1 skipped, build_index.py indexed 12 rules, ask.py cites FIN-001 for meal question and shows no FIN-099 citation, check.py 8/8 passed.
 **Decision:** Ready to stage files and commit
+
+## Finish (continued), 2026-12-12T10:57:47Z
+**Student said:** "Please commit with the message "Module 2: answers from the handbook"."
+**Done:** Committed 8 files: build_index.py, handbook_search.py, and 6 guide-docs files.
+**Decision:** Module 2 complete
