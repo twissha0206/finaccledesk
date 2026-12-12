@@ -38,8 +38,8 @@ For each question, write two or three sentences in your own words, with one real
 1.
 2.
 3.
-4.
+4. When Gemini's API fails, `call_gemini()` in `gemini_client.py` retries up to 3 times with exponential backoff (1 second, then 2 seconds). After 3 failed attempts, it raises a `GeminiAPIError` that the handler turns into a friendly apology message. The retry logic is implemented using tenacity's `@retry` decorator with `stop_after_attempt(3)` and `wait_exponential(multiplier=1, min=1, max=4)`.
 5.
 6.
-7.
+7. For the question "What is FinnacleDesk?", the answer cost 81 total tokens (44 input + 37 output) and took 2.97 seconds. The token counts come directly from Gemini's `usage_metadata` and are displayed in the usage section of every reply. LangSmith tracks these counts to calculate the actual cost of each AI call, ensuring accurate observability of what the desk spends on AI.
 8.
