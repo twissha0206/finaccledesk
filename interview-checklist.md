@@ -36,10 +36,10 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
 1.
-2.
+2. AI's answer is verified by searching the handbook for the passages that match the question and only showing rule IDs as sources if they were actually in the search results. We also use found_rule_ids() to filter out any rule IDs that Gemini might make up - if the search didn't find it, it won't appear as a citation.
 3.
 4. When Gemini's API fails, `call_gemini()` in `gemini_client.py` retries up to 3 times with exponential backoff (1 second, then 2 seconds). After 3 failed attempts, it raises a `GeminiAPIError` that the handler turns into a friendly apology message. The retry logic is implemented using tenacity's `@retry` decorator with `stop_after_attempt(3)` and `wait_exponential(multiplier=1, min=1, max=4)`.
 5.
-6.
+6. The system relies on vector embeddings and cosine similarity. Embeddings turn both the question and the handbook rules into vectors (lists of numbers) that capture meaning, not just words. Then cosine similarity measures the angle between vectors - a small angle (low distance) means similar meaning. For fast lookup, I use Chroma, which stores the embedded rules in an index. When a question comes in, it gets embedded the same way, and Chroma quickly finds the closest matches without comparing against all 12 rules one by one. I also use a set in found_rule_ids() that checks whether a rule ID exists in the search results; this is instant, which matters when filtering citations.
 7. For the question "What is FinnacleDesk?", the answer cost 81 total tokens (44 input + 37 output) and took 2.97 seconds. The token counts come directly from Gemini's `usage_metadata` and are displayed in the usage section of every reply. LangSmith tracks these counts to calculate the actual cost of each AI call, ensuring accurate observability of what the desk spends on AI.
 8.
