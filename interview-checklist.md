@@ -122,3 +122,21 @@ Commit 6163750 – "Module 3b: the guard and the agent".
 8 files were updated with 721 new lines of code added (guard.py; agent.py; and 6 files relating to guides).
 
 I queried one of Kiro's suggestions. Initially Kiro's coding plan resulted in a naming clash – both importing and re-defining a function called call_model (one from model_tools and one locally). Additionally, Kiro's plan did not explicitly indicate where the 4 iteration restriction was applied, nor where state was updated. I requested further information on these points. Subsequently Kiro amended his coding plan – importing rather than re-defining call_model. He also provided clear documentation indicating where state was updated in each node.
+
+##Module 4
+
+**Question 3: What is the agent not allowed to do, and how is that enforced?**
+
+The agent is not allowed to approve or reject any expense claims as that decision is handled by python code in the file claim_rules.py. decide_claim() checks against three rules: FIN-001 (meal limit), FIN-003(deadline) and FIN-008 (duplicate claims). The agent only reads and extracts details from the image. AUTO-001 adds extra checks: the expense must be a meal, the receipt must not contain order-giving instructions, and the amount must be below ₹2,000 for automatic approval. This prevents prompt injection or ambiguous text from influencing decisions.
+
+**Question 6: Which data structure or algorithm does your system rely on, and why?**
+
+The system uses a set of tuples containing normalized vendor names and dates to flag duplicate claims. Vendor name normalization coverts all to capitals and removes extra spaces before comparing. 
+
+**Question 7: What does one answer cost, and how slow is it?**
+
+For a receipt read using Gemini: total tokens are 1534(1358 input + 176 output). Total time taken is 4.31 seconds and we make one AI call. For claim decision making using Python: the tokens used are 0, AI calls is 0 and time taken is approximately 0.01 seconds. Receipts' reading requires AI to extract details and claim decisions are made by pure Python code as it is faster and free.
+
+**Question 8: What did you build, and how did you work?**
+
+I built the decide_claim() function in claim_rules.py. It checks the extracted details againts three rukes of meal limit, deadline and duplicate claims. Based on this rules, it takes the decision of approving, manager review or reject. I followed the G.U.I.D.E. principle using Kiro which prepared the requirements, questions and execution and code generation document which was reviewed by me at every step before proceeding. 
