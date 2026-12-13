@@ -43,3 +43,21 @@ For each question, write two or three sentences in your own words, with one real
 6. The system relies on vector embeddings and cosine similarity. Embeddings turn both the question and the handbook rules into vectors (lists of numbers) that capture meaning, not just words. Then cosine similarity measures the angle between vectors - a small angle (low distance) means similar meaning. For fast lookup, I use Chroma, which stores the embedded rules in an index. When a question comes in, it gets embedded the same way, and Chroma quickly finds the closest matches without comparing against all 12 rules one by one. I also use a set in found_rule_ids() that checks whether a rule ID exists in the search results; this is instant, which matters when filtering citations.
 7. For the question "What is FinnacleDesk?", the answer cost 81 total tokens (44 input + 37 output) and took 2.97 seconds. The token counts come directly from Gemini's `usage_metadata` and are displayed in the usage section of every reply. LangSmith tracks these counts to calculate the actual cost of each AI call, ensuring accurate observability of what the desk spends on AI.
 8.
+
+## Module 3a
+
+**What cannot the agent do (and how is this controlled)?**
+
+If I (for example) request someone else's (say E017) claims then there is no facility to do this via the claims tool. This is because there is no place to enter an employee number – the tool simply checks 'who' (according to the system) is requesting information. If the system does not recognise who this is then an error message is provided – rather than making assumptions.
+
+**What data is passed to the model (and should this happen)?**
+
+As claims are confidential, ideally only the claimant's own data should be passed to the model (and only when required to do so). Currently no data is passed as the tools are not connected to the chat facility. Again, the data I have used is fictitious – so no actual people's information is used.
+
+**How much does each response cost? And how quick is it?**
+
+Checking claims is low cost as it involves simply accessing a file (without involving Gemini). So 0 'tokens' are used. Costs will arise when responses are generated using information obtained from the claims. I have not timed how quickly claims can be checked.
+
+**What did you create and how did you proceed?**
+
+This time I created a limited but sensitive tool – which allows individuals to view only their own claims (and not those of others). I was provided with both the environment in which to deploy this tool and test it. Unlike Kiro I decided to sort claims according to the date of the expense (rather than the date on which they were submitted – as was recommended). I am more interested in when expenses were actually made.
