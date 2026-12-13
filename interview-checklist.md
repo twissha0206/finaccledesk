@@ -35,14 +35,21 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
-1.
+1. Elements are: chat interface (UI); FastAPI server (main.py); handle() which controls operations; agent (LangGraph graph); and MCP tools (search_handbook and get_my_expense_claims). Why? Each element has a specific function – display messages on the UI; process incoming requests on the server; handle() verifies staff identity and initially invokes the guard; the agent interacts with both the AI and MCP tools; and MCP tools retrieve information. As this system operates on a single laptop (for one person at a time) we avoid using extra layers (such as message queues) – keeping it simple is preferable to making it more complex (where scalability is not required).
+
 2. AI's answer is verified by searching the handbook for the passages that match the question and only showing rule IDs as sources if they were actually in the search results. We also use found_rule_ids() to filter out any rule IDs that Gemini might make up - if the search didn't find it, it won't appear as a citation.
-3.
+
+3. Restricted behaviour: 1. Viewing other people's expense claims – controlled by ensuring the claims tool does NOT take an employee_id parameter – always using the employee ID of the person asking the question (from _meta). 2. Providing information on other people's expense claims – controlled by guard.refusal_for() which verifies whether another staff member's ID is present prior to invoking the AI. 3. Making >4 agent iterations – controlled by ensuring (at the routing step) that ai_calls < MAX_AI_CALLS before allowing further tool invocations to occur. Again, these restrictions are coded in – and cannot be avoided by devising smart questions.
+
 4. When Gemini's API fails, `call_gemini()` in `gemini_client.py` retries up to 3 times with exponential backoff (1 second, then 2 seconds). After 3 failed attempts, it raises a `GeminiAPIError` that the handler turns into a friendly apology message. The retry logic is implemented using tenacity's `@retry` decorator with `stop_after_attempt(3)` and `wait_exponential(multiplier=1, min=1, max=4)`.
+
 5.
-6. The system relies on vector embeddings and cosine similarity. Embeddings turn both the question and the handbook rules into vectors (lists of numbers) that capture meaning, not just words. Then cosine similarity measures the angle between vectors - a small angle (low distance) means similar meaning. For fast lookup, I use Chroma, which stores the embedded rules in an index. When a question comes in, it gets embedded the same way, and Chroma quickly finds the closest matches without comparing against all 12 rules one by one. I also use a set in found_rule_ids() that checks whether a rule ID exists in the search results; this is instant, which matters when filtering citations.
-7. For the question "What is FinnacleDesk?", the answer cost 81 total tokens (44 input + 37 output) and took 2.97 seconds. The token counts come directly from Gemini's `usage_metadata` and are displayed in the usage section of every reply. LangSmith tracks these counts to calculate the actual cost of each AI call, ensuring accurate observability of what the desk spends on AI.
-8.
+
+6. Vector embeddings & cosine similarity (Module 2): The handbook is indexed using ChromaDB to identify the most appropriate policy provisions. Both questions and policies are converted to vector form. Cosine similarity is used to identify the most similar items – providing appropriate contextual information for the AI model. LangGraph StateGraph (Module 3b): A graph comprising nodes (which update – for example to invoke the AI model and/or run MCP tools) and edges (which direct flow – either to MCP tools (if requested) or to END). This provides the agent functionality, with the 4 iteration restriction controlled at the routing step. State (as a dictionary – with appending capability) (Module 3b): Lists are used to store information relating to the conversation, and the steps and tool results. Updates to these lists are made by nodes. LangGraph combines these node updates to provide the 'state'. Thus, during agent operation, we can construct a record of information – without updating within edges.
+
+7. Test results show that: Meal allowance query – 1,889 tokens; 2 AI model calls; 5.22 seconds. Karan's expense claim query (with availability of quota) – 1,180 tokens; 2 AI model calls; 3.94 seconds. Why Module 3b requires 2 (or 3) AI model calls – Firstly, an initial AI model call is made to request a tool (either search_handbook or get_my_expense_claims) to be invoked. The tool is then executed. A second AI call then utilises the tool output to provide a response. Occasionally (if several tools are required, or if the model makes an error), three AI calls may be needed. However, the routing step ensures that no more than 4 agent iterations occur. Gemini flash-lite offers a low cost per token (refer to LangSmith for precise costs).
+
+8. I created: Module 3b – guard.py (to check staff ID) and agent.py (LangGraph StateGraph including model_node, tools_node and routing step). I followed Kiro's G.U.I.D.E. method to support development – analysing requirements; devising a plan; creating a coding plan; coding; and then testing. Commits were made to Git to record progress. Commit 6163750 – "Module 3b: the guard and the agent". 8 files were updated with 721 new lines of code added (guard.py; agent.py; and 6 files relating to guides). I queried one of Kiro's suggestions. Initially Kiro's coding plan resulted in a naming clash – both importing and re-defining a function called call_model (one from model_tools and one locally). Additionally, Kiro's plan did not explicitly indicate where the 4 iteration restriction was applied, nor where state was updated. I requested further information on these points. Subsequently Kiro amended his coding plan – importing rather than re-defining call_model. He also provided clear documentation indicating where state was updated in each node.
 
 ## Module 3a
 
@@ -61,3 +68,57 @@ Checking claims is low cost as it involves simply accessing a file (without invo
 **What did you create and how did you proceed?**
 
 This time I created a limited but sensitive tool – which allows individuals to view only their own claims (and not those of others). I was provided with both the environment in which to deploy this tool and test it. Unlike Kiro I decided to sort claims according to the date of the expense (rather than the date on which they were submitted – as was recommended). I am more interested in when expenses were actually made.
+
+## Module 3b
+
+**Question 1: Walk me through your architecture. Why this many parts?**
+
+Elements are: chat interface (UI); FastAPI server (main.py); handle() which controls operations; agent (LangGraph graph); and MCP tools (search_handbook and get_my_expense_claims).
+
+Why? Each element has a specific function – display messages on the UI; process incoming requests on the server; handle() verifies staff identity and initially invokes the guard; the agent interacts with both the AI and MCP tools; and MCP tools retrieve information. As this system operates on a single laptop (for one person at a time) we avoid using extra layers (such as message queues) – keeping it simple is preferable to making it more complex (where scalability is not required).
+
+**Question 3: What is the agent not allowed to do, and how is that enforced?**
+
+Restricted behaviour:
+
+1. Viewing other people's expense claims – controlled by ensuring the claims tool does NOT take an employee_id parameter – always using the employee ID of the person asking the question (from _meta).
+
+2. Providing information on other people's expense claims – controlled by guard.refusal_for() which verifies whether another staff member's ID is present prior to invoking the AI.
+
+3. Making >4 agent iterations – controlled by ensuring (at the routing step) that ai_calls < MAX_AI_CALLS before allowing further tool invocations to occur.
+
+Again, these restrictions are coded in – and cannot be avoided by devising smart questions.
+
+**Question 6: Which data structure or algorithm does your system rely on, and why?**
+
+Vector embeddings & cosine similarity (Module 2): The handbook is indexed using ChromaDB to identify the most appropriate policy provisions. Both questions and policies are converted to vector form. Cosine similarity is used to identify the most similar items – providing appropriate contextual information for the AI model.
+
+LangGraph StateGraph (Module 3b): A graph comprising nodes (which update – for example to invoke the AI model and/or run MCP tools) and edges (which direct flow – either to MCP tools (if requested) or to END). This provides the agent functionality, with the 4 iteration restriction controlled at the routing step.
+
+State (as a dictionary – with appending capability) (Module 3b): Lists are used to store information relating to the conversation, and the steps and tool results. Updates to these lists are made by nodes. LangGraph combines these node updates to provide the 'state'. Thus, during agent operation, we can construct a record of information – without updating within edges.
+
+**Question 7: What does one answer cost, and how slow is it?**
+
+Test results show that:
+
+Meal allowance query – 1,889 tokens; 2 AI model calls; 5.22 seconds.
+
+Karan's expense claim query (with availability of quota) – 1,180 tokens; 2 AI model calls; 3.94 seconds.
+
+Why Module 3b requires 2 (or 3) AI model calls – Firstly, an initial AI model call is made to request a tool (either search_handbook or get_my_expense_claims) to be invoked. The tool is then executed. A second AI call then utilises the tool output to provide a response. Occasionally (if several tools are required, or if the model makes an error), three AI calls may be needed. However, the routing step ensures that no more than 4 agent iterations occur.
+
+Gemini flash-lite offers a low cost per token (refer to LangSmith for precise costs).
+
+**Question 8: What did you build, and how did you work?**
+
+I created:
+
+Module 3b – guard.py (to check staff ID) and agent.py (LangGraph StateGraph including model_node, tools_node and routing step).
+
+I followed Kiro's G.U.I.D.E. method to support development – analysing requirements; devising a plan; creating a coding plan; coding; and then testing. Commits were made to Git to record progress.
+
+Commit 6163750 – "Module 3b: the guard and the agent".
+
+8 files were updated with 721 new lines of code added (guard.py; agent.py; and 6 files relating to guides).
+
+I queried one of Kiro's suggestions. Initially Kiro's coding plan resulted in a naming clash – both importing and re-defining a function called call_model (one from model_tools and one locally). Additionally, Kiro's plan did not explicitly indicate where the 4 iteration restriction was applied, nor where state was updated. I requested further information on these points. Subsequently Kiro amended his coding plan – importing rather than re-defining call_model. He also provided clear documentation indicating where state was updated in each node.
