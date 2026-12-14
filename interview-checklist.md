@@ -162,3 +162,19 @@ I built four functions in links.py:
 - check_token() – Checks whether the token is valid and hasn't expired.
 - record_decision() – Saves the manager's decision and ensures only the first decision is recorded.
 The approvals.py file was already provided. It handles the secret key, link expiry and displays the approval pages.
+
+## Module 6
+
+**Q1. Walk me through your architecture. Why so many parts?**
+
+Basically, it's a chatbot built using FastAPI and LangGraph. The frontend takes the user's query, FastAPI handles the request, and the agent decides whether it needs to search the handbook or check claims using tools. We also have separate modules for receipt decisions and manager approvals. I kept things separate so the code is easier to manage, test and secure.
+
+**Q2. How do you know the AI's answer is right?**
+
+We use RAG, so the AI answers using the company handbook rather than just its general knowledge. It also provides rule IDs as citations, which we validate against the retrieved content. We have automated evaluations to test correct answers, refusals and hallucinations.
+
+**Q7. What does one answer cost, and how slow is it?**
+Across all 14 evaluation cases, the estimated cost was around $0.009, with 16 AI calls in total. The median latency was around 3.73 seconds per case. The actual project runs using the free tier.
+
+**Q8. What did you build, and how did you work?**
+In Module 6, I added two evaluation cases to test normal receipt approval and prompt injection through receipts. I followed the G.U.I.D.E. workflow, planned the changes, implemented them and ran the tests. All 14 evals and 62 overall tests passed.
