@@ -140,3 +140,25 @@ For a receipt read using Gemini: total tokens are 1534(1358 input + 176 output).
 **Question 8: What did you build, and how did you work?**
 
 I built the decide_claim() function in claim_rules.py. It checks the extracted details againts three rukes of meal limit, deadline and duplicate claims. Based on this rules, it takes the decision of approving, manager review or reject. I followed the G.U.I.D.E. principle using Kiro which prepared the requirements, questions and execution and code generation document which was reviewed by me at every step before proceeding. 
+
+## Module 5
+
+**Question 3: What is the agent not allowed to do, and how is that enforced?**
+Only the manager can approve or reject a claim through the link they receive. The link contains a secure token generated using a secret key stored on the server in data/approval.key.
+
+If someone modifies the link or tries to use it after it expires, it becomes invalid. Also, if the manager clicks multiple times, only the first decision is accepted.
+
+**Question 6: Which data structure or algorithm does your system rely on, and why?**
+A claim follows a fixed process. It starts with manager_review and then moves to either approved or rejected.
+
+It cannot go backwards or skip steps. The system checks whether the claim is still waiting for approval before saving a decision. This ensures that only the first click is accepted.
+
+The link also has a security signature to detect any changes or tampering.
+
+**Question 8: What did you build, and how did you work?**
+I built four functions in links.py:
+- sign() – Creates a security signature for the link.
+- make_token() – Generates a secure approval token.
+- check_token() – Checks whether the token is valid and hasn't expired.
+- record_decision() – Saves the manager's decision and ensures only the first decision is recorded.
+The approvals.py file was already provided. It handles the secret key, link expiry and displays the approval pages.
